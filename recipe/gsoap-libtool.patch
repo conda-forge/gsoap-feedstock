@@ -1,8 +1,8 @@
-diff -ur gsoap-2.8.orig/configure.ac gsoap-2.8/configure.ac
---- gsoap-2.8.orig/configure.ac	2020-06-30 21:02:21.000000000 +0200
-+++ gsoap-2.8/configure.ac	2020-07-21 22:24:34.231537804 +0200
-@@ -16,8 +16,7 @@
- AM_PROG_LEX
+diff -ru a/configure.ac b/configure.ac
+--- a/configure.ac	2026-12-20 11:20:33
++++ b/configure.ac	2026-12-20 11:20:45
+@@ -15,8 +15,7 @@
+ AM_PROG_LEX([noyywrap])
  AC_PROG_YACC
  AC_PROG_CPP
 -AC_PROG_RANLIB
@@ -11,37 +11,46 @@ diff -ur gsoap-2.8.orig/configure.ac gsoap-2.8/configure.ac
  AC_PROG_LN_S
  AC_PROG_AWK
  AC_PROG_INSTALL
-@@ -307,15 +306,15 @@
+@@ -305,7 +304,7 @@
      WSDL2H_EXTRA_LIBS="${WSDL2H_EXTRA_LIBS} -lgnutls -lgcrypt -lgpg-error -lz"
      SAMPLE_INCLUDES=
      SAMPLE_SSL_LIBS="-lgnutls -lgcrypt -lgpg-error -lz"
 -    WSDL2H_SOAP_CPP_LIB="libgsoapssl++.a"
 +    WSDL2H_SOAP_CPP_LIB="libgsoapssl++.la"
    else
-     AC_MSG_RESULT(no)
-     WSDL2H_EXTRA_FLAGS="-DWITH_OPENSSL -DWITH_GZIP"
-     # compile with wsdl2h when OPENSSL is available
--    WSDL2H_EXTRA_LIBS="${WSDL2H_EXTRA_LIBS} -lssl -lcrypto -lz"
-+    WSDL2H_EXTRA_LIBS="${WSDL2H_EXTRA_LIBS} -lcrypto"
-     SAMPLE_INCLUDES=
-     SAMPLE_SSL_LIBS="-lssl -lcrypto -lz"
--    WSDL2H_SOAP_CPP_LIB="libgsoapssl++.a"
-+    WSDL2H_SOAP_CPP_LIB="libgsoapssl++.la"
+     if test "x$with_wolfssl" = "xyes"; then
+       AC_MSG_RESULT(yes)
+@@ -313,15 +312,15 @@
+       WSDL2H_EXTRA_LIBS="${WSDL2H_EXTRA_LIBS} -lwolfssl -lz"
+       SAMPLE_INCLUDES=
+       SAMPLE_SSL_LIBS="-lwolfssl -lz"
+-      WSDL2H_SOAP_CPP_LIB="libgsoapssl++.a"
++      WSDL2H_SOAP_CPP_LIB="libgsoapssl++.la"
+     else
+       AC_MSG_RESULT(no)
+       WSDL2H_EXTRA_FLAGS="-DWITH_OPENSSL -DWITH_GZIP"
+       # compile with wsdl2h when OPENSSL is available
+-      WSDL2H_EXTRA_LIBS="${WSDL2H_EXTRA_LIBS} -lssl -lcrypto -lz"
++      WSDL2H_EXTRA_LIBS="${WSDL2H_EXTRA_LIBS} -lcrypto"
+       SAMPLE_INCLUDES=
+       SAMPLE_SSL_LIBS="-lssl -lcrypto -lz"
+-      WSDL2H_SOAP_CPP_LIB="libgsoapssl++.a"
++      WSDL2H_SOAP_CPP_LIB="libgsoapssl++.la"
+     fi
    fi
    if test -n "$ZLIB"; then
-     WSDL2H_EXTRA_FLAGS="-I${ZLIB}/include ${WSDL2H_EXTRA_FLAGS}"
-@@ -334,7 +333,7 @@
+@@ -341,7 +340,7 @@
    WSDL2H_EXTRA_FLAGS=
    SAMPLE_SSL_LIBS=
    SAMPLE_INCLUDES=
 -  WSDL2H_SOAP_CPP_LIB="libgsoap++.a"
 +  WSDL2H_SOAP_CPP_LIB="libgsoap++.la"
  fi
- AM_CONDITIONAL([WITH_OPENSSL], [test "x$with_openssl" = "xyes" -a "x$with_gnutls" != "xyes"])
+ AM_CONDITIONAL([WITH_OPENSSL], [test "x$with_openssl" = "xyes" -a "x$with_gnutls" != "xyes" -a "x$with_wolfssl" != "xyes"])
  AC_SUBST(WSDL2H_EXTRA_FLAGS)
-diff -ur gsoap-2.8.orig/gsoap/Makefile.am gsoap-2.8/gsoap/Makefile.am
---- gsoap-2.8.orig/gsoap/Makefile.am	2020-06-30 21:02:23.000000000 +0200
-+++ gsoap-2.8/gsoap/Makefile.am	2020-07-21 22:24:34.231537804 +0200
+diff -ru a/gsoap/Makefile.am b/gsoap/Makefile.am
+--- a/gsoap/Makefile.am	2026-12-20 11:20:33
++++ b/gsoap/Makefile.am	2026-12-20 11:20:39
 @@ -34,20 +34,30 @@
  dom_cpp.cpp: dom.cpp
  	$(LN_S) -f $(top_srcdir)/gsoap/dom.cpp dom_cpp.cpp
@@ -86,33 +95,9 @@ diff -ur gsoap-2.8.orig/gsoap/Makefile.am gsoap-2.8/gsoap/Makefile.am
  
  BUILT_SOURCES = stdsoap2_cpp.cpp dom_cpp.cpp stdsoap2_ck.c stdsoap2_ck_cpp.cpp stdsoap2_ssl.c stdsoap2_ssl_cpp.cpp
  
-diff -ur gsoap-2.8.orig/gsoap/samples/autotest/Makefile.am gsoap-2.8/gsoap/samples/autotest/Makefile.am
---- gsoap-2.8.orig/gsoap/samples/autotest/Makefile.am	2020-06-30 21:02:24.000000000 +0200
-+++ gsoap-2.8/gsoap/samples/autotest/Makefile.am	2020-07-21 22:24:34.231537804 +0200
-@@ -14,7 +14,7 @@
- WSDLINPUT=$(top_srcdir)/gsoap/samples/autotest/examples.wsdl
- SOAPHEADER=$(top_srcdir)/gsoap/samples/autotest/examples.h
- SOAP_CPP_SRC=soapC.cpp soapServer.cpp
--SOAP_CPP_LIB=$(top_builddir)/gsoap/libgsoap++.a
-+SOAP_CPP_LIB=$(top_builddir)/gsoap/libgsoap++.la
- 
- $(SOAP_CPP_SRC) : $(WSDLINPUT)
- 	$(WSDL) $(WSDL_FLAGS) $(WSDLINPUT)
-diff -ur gsoap-2.8.orig/gsoap/samples/databinding/Makefile.am gsoap-2.8/gsoap/samples/databinding/Makefile.am
---- gsoap-2.8.orig/gsoap/samples/databinding/Makefile.am	2020-06-30 21:02:25.000000000 +0200
-+++ gsoap-2.8/gsoap/samples/databinding/Makefile.am	2020-07-21 22:24:34.232537807 +0200
-@@ -14,7 +14,7 @@
- WSDLINPUT=$(top_srcdir)/gsoap/samples/databinding/address.xsd
- SOAPHEADER=$(top_srcdir)/gsoap/samples/databinding/address.h
- SOAP_CPP_SRC=addressC.cpp
--SOAP_CPP_LIB=$(top_builddir)/gsoap/libgsoap++.a
-+SOAP_CPP_LIB=$(top_builddir)/gsoap/libgsoap++.la
- 
- $(SOAP_CPP_SRC) : $(WSDLINPUT)
- 	$(WSDL) $(WSDL_FLAGS) $(WSDLINPUT)
-diff -ur gsoap-2.8.orig/gsoap/samples/Makefile.defines gsoap-2.8/gsoap/samples/Makefile.defines
---- gsoap-2.8.orig/gsoap/samples/Makefile.defines	2020-06-30 21:02:25.000000000 +0200
-+++ gsoap-2.8/gsoap/samples/Makefile.defines	2020-07-21 22:24:34.232537807 +0200
+diff -ru a/gsoap/samples/Makefile.defines b/gsoap/samples/Makefile.defines
+--- a/gsoap/samples/Makefile.defines	2026-12-20 11:20:34
++++ b/gsoap/samples/Makefile.defines	2026-12-20 11:20:39
 @@ -13,13 +13,13 @@
  SOAP_C_CORE=soapC.c
  SOAP_C_CLIENT=soapClient.c $(SOAP_C_CORE)
@@ -133,3 +118,27 @@ diff -ur gsoap-2.8.orig/gsoap/samples/Makefile.defines gsoap-2.8/gsoap/samples/M
 +SOAP_CPP_LIB=$(top_builddir)/gsoap/libgsoap++.la
 +SOAP_CPP_LIB_CK=$(top_builddir)/gsoap/libgsoapck++.la
 +SOAP_CPP_LIB_SSL=$(top_builddir)/gsoap/libgsoapssl++.la
+diff -ru a/gsoap/samples/autotest/Makefile.am b/gsoap/samples/autotest/Makefile.am
+--- a/gsoap/samples/autotest/Makefile.am	2026-12-20 11:20:33
++++ b/gsoap/samples/autotest/Makefile.am	2026-12-20 11:20:39
+@@ -12,7 +12,7 @@
+ WSDLINPUT=$(top_srcdir)/gsoap/samples/autotest/examples.wsdl
+ SOAPHEADER=$(top_srcdir)/gsoap/samples/autotest/examples.h
+ SOAP_CPP_SRC=soapC.cpp soapServer.cpp
+-SOAP_CPP_LIB=$(top_builddir)/gsoap/libgsoap++.a
++SOAP_CPP_LIB=$(top_builddir)/gsoap/libgsoap++.la
+ 
+ $(SOAP_CPP_SRC) : $(WSDLINPUT)
+ 	$(WSDL) $(WSDL_FLAGS) $(WSDLINPUT)
+diff -ru a/gsoap/samples/databinding/Makefile.am b/gsoap/samples/databinding/Makefile.am
+--- a/gsoap/samples/databinding/Makefile.am	2026-12-20 11:20:34
++++ b/gsoap/samples/databinding/Makefile.am	2026-12-20 11:20:39
+@@ -12,7 +12,7 @@
+ WSDLINPUT=$(top_srcdir)/gsoap/samples/databinding/address.xsd
+ SOAPHEADER=$(top_srcdir)/gsoap/samples/databinding/address.h
+ SOAP_CPP_SRC=addressC.cpp
+-SOAP_CPP_LIB=$(top_builddir)/gsoap/libgsoap++.a
++SOAP_CPP_LIB=$(top_builddir)/gsoap/libgsoap++.la
+ 
+ $(SOAP_CPP_SRC) : $(WSDLINPUT)
+ 	$(WSDL) $(WSDL_FLAGS) $(WSDLINPUT)

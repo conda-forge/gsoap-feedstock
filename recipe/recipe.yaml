@@ -1,0 +1,126 @@
+schema_version: 1
+
+context:
+  version: "2.8.148"
+
+package:
+  name: gsoap
+  version: ${{ version }}
+
+source:
+  url: https://downloads.sourceforge.net/gsoap2/gsoap_${{ version }}.zip
+  sha256: c3e1ff43df91f2d3915706fa6d756013010d854a751dc80f7f91719ee1e47526
+  target_directory: sources
+  patches:
+    # Build shared libraries with libtool instead of static archives only.
+    # conda-forge specific, not sent upstream.
+    - gsoap-libtool.patch
+
+build:
+  number: 0
+  skip: win
+  dynamic_linking:
+    overlinking_behavior: error
+
+requirements:
+  build:
+    - gnuconfig
+    - ${{ compiler('c') }}
+    - ${{ stdlib('c') }}
+    - ${{ compiler('cxx') }}
+    - autoconf
+    - automake
+    - bison
+    - flex
+    - gawk
+    - make
+    - libtool
+    # Used for building a soapcpp2 that runs on the build machine
+    - if: build_platform != target_platform
+      then:
+        - openssl
+        - zlib
+  host:
+    - openssl
+    - zlib
+  run_exports:
+    # gsoap-libtool.patch sets the SONAME with -release <full version>
+    - ${{ pin_subpackage('gsoap', upper_bound='x.x.x') }}
+
+tests:
+  - package_contents:
+      strict: true
+      bin:
+        - soapcpp2
+        - wsdl2h
+      lib:
+        - gsoap
+        - gsoap++
+        - gsoapck
+        - gsoapck++
+        - gsoapssl
+        - gsoapssl++
+      include:
+        - stdsoap2.h
+      files:
+        - bin/soapcpp2
+        - bin/wsdl2h
+        - include/*.h
+        - lib/libgsoap*
+        - lib/pkgconfig/gsoap*.pc
+        - share/gsoap/**
+  - requirements:
+      run:
+        - ${{ compiler('cxx') }}
+        - pkgconf
+    script: |
+      set -euxo pipefail
+      cat > calc.h <<'EOT'
+      //gsoap ns service name: calc
+      //gsoap ns service namespace: urn:calc
+      //gsoap ns service location: http://127.0.0.1:1
+      int ns__add(double a, double b, double *result);
+      EOT
+      soapcpp2 -C -L -x calc.h
+      test -s soapC.cpp && test -s soapClient.cpp && test -s calc.nsmap
+      cat > main.cpp <<'EOT'
+      #include "soapH.h"
+      #include "calc.nsmap"
+      #include <cstdio>
+      int main() {
+          struct soap *soap = soap_new();
+          double result = 0;
+          /* Nothing listens on port 1: serialising the request and failing
+             to connect exercises the runtime without needing a server. */
+          int rc = soap_call_ns__add(soap, NULL, NULL, 1.0, 2.0, &result);
+          std::printf("soap_call_ns__add returned %d\n", rc);
+          soap_destroy(soap);
+          soap_end(soap);
+          soap_free(soap);
+          return rc == SOAP_TCP_ERROR ? 0 : 1;
+      }
+      EOT
+      ${CXX} ${CXXFLAGS} main.cpp soapC.cpp soapClient.cpp -o calc_client ${LDFLAGS} $(pkg-config --cflags --libs gsoap++)
+      ./calc_client
+      wsdl2h -h 2>&1 | grep -q wsdl2h
+
+about:
+  license: GPL-2.0-only
+  license_file: sources/GPLv2_license.txt
+  summary: The most advanced C/C++ autocoding tools for XML Web service APIs and other XML applications
+  description: |
+    gSOAP is the top-rated agile development framework for C/C++ Web service
+    APIs and XML. Join our rapidly growing world-wide customer base with
+    over a million downloads. Start expediting the development of your
+    products to meet the latest industry standards for XML, XML Web services,
+    WSDL and SOAP, REST, JSON, WS-Security, WS-Trust with SAML,
+    WS-ReliableMessaging, WS-Discovery, TR-069, ONVIF, HL7, FHIR, HIPAA,
+    CDISC, XMPP XEP, ISO 20022, SWIFT, FixML, XBRL, OTA, NDC, AWS, EWS, WCF,
+    and more. Integrates seamlessly with Apache, IIS, cURL, and WinInet.
+  homepage: https://www.genivia.com/
+  repository: https://www.genivia.com/dev.html
+  documentation: https://www.genivia.com/docs.html
+
+extra:
+  recipe-maintainers:
+    - chrisburr
